@@ -34,6 +34,55 @@ class PagesRenderTest extends TestCase
         $this->get('/listings')->assertSee($listing->title);
     }
 
+    public function test_searches_with_no_results_show_the_branded_empty_state(): void
+    {
+        $this->get('/listings?q=notexistingterm987xyz')
+            ->assertOk()
+            ->assertSee('No listings match your search');
+
+        $this->get('/explore?q=notexistingterm987xyz')
+            ->assertOk()
+            ->assertSee('No skills found')
+            ->assertSee('Nothing matches');
+    }
+
+    public function test_missing_pages_and_records_use_the_branded_error_page(): void
+    {
+        \Illuminate\Support\Facades\Route::get('/__test-gone', fn () => abort(410));
+
+        $this->get('/this-page-does-not-exist')
+            ->assertNotFound()
+            ->assertSee('Page not found')
+            ->assertSee('Browse skills');
+
+        $this->get('/listings/999999999')
+            ->assertNotFound()
+            ->assertSee('Page not found');
+
+        $this->getJson('/api/this-endpoint-does-not-exist')
+            ->assertNotFound()
+            ->assertJsonStructure(['message']);
+
+        $this->get('/__test-gone')
+            ->assertStatus(410)
+            ->assertSee('Page no longer available');
+    }
+
+    public function test_server_errors_use_the_branded_error_page(): void
+    {
+        \Illuminate\Support\Facades\Route::get('/__test-server-error', fn () => abort(500));
+        \Illuminate\Support\Facades\Route::get('/__test-feature-unavailable', fn () => abort(501));
+
+        $this->get('/__test-server-error')
+            ->assertServerError()
+            ->assertSee('Something went wrong')
+            ->assertSee('Browse skills');
+
+        $this->get('/__test-feature-unavailable')
+            ->assertStatus(501)
+            ->assertSee('Feature unavailable');
+    }
+
     public function test_login_page_does_not_display_demo_accounts(): void
     {
         app()->detectEnvironment(fn () => 'local');
@@ -188,7 +237,10 @@ class PagesRenderTest extends TestCase
         }
 
         // Admin accounts are not authorized for the student dashboard.
-        $this->actingAs($admin)->get('/dashboard')->assertForbidden();
+        $this->actingAs($admin)->get('/dashboard')
+            ->assertForbidden()
+            ->assertSee('Access restricted')
+            ->assertSee('403');
     }
 
     public function test_admin_skills_page_uses_the_skills_api(): void
