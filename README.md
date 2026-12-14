@@ -15,7 +15,7 @@ Public home page with live platform stats, popular listings, and quick access to
 
 ![Landing Page](screenshots/01-landing-page.png)
 
-### 2. Ai Feature
+### 2. AI Learning Roadmap
 Live platform statistics, exchanges by status, most listed skills, and moderation tools for users, categories, skills, listings, exchanges, reports, credit requests and settings.
 
 ![Admin Dashboard](screenshots/02-admin-dashboard.png)
@@ -25,7 +25,7 @@ Personal overview with skills taught/learned, active listings, pending requests,
 
 ![Student Dashboard](screenshots/03-student-dashboard.png)
 
-### 4. AI Learning Roadmap
+### 4. Admin Dashboard
 Personalised week-by-week learning plans generated for a chosen skill, with steps, resources, and a shortcut to find a partner.
 
 ![AI Learning Roadmap](screenshots/04-ai-roadmap.png)
