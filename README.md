@@ -10,17 +10,17 @@ Built with **Laravel 12**, MySQL, Blade templates and vanilla JavaScript.
 
 ## Screenshots
 
-### 1. Admin Dashboard
+### 1. Student Dashboard
 Public home page with live platform stats, popular listings, and quick access to browsing and sign-up.
 
 ![Landing Page](screenshots/01-landing-page.png)
 
-### 2. Admin Dashboard
+### 2. Ai Feature
 Live platform statistics, exchanges by status, most listed skills, and moderation tools for users, categories, skills, listings, exchanges, reports, credit requests and settings.
 
 ![Admin Dashboard](screenshots/02-admin-dashboard.png)
 
-### 3. Student Dashboard
+### 3. Landing Page
 Personal overview with skills taught/learned, active listings, pending requests, credit balance, and AI Smart Matches with compatibility scores.
 
 ![Student Dashboard](screenshots/03-student-dashboard.png)
