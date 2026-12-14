@@ -8,7 +8,7 @@ Built with **Laravel 12**, MySQL, Blade templates and vanilla JavaScript.
 
 ---
 
-## Screenshots
+## Live Demo
 
 ### 1. Student Dashboard
 Public home page with live platform stats, popular listings, and quick access to browsing and sign-up.
