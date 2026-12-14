@@ -5,7 +5,7 @@
 
 @section('content')
   <div class="panel mb">
-    <div class="panel-head"><h3><i class="fa-solid fa-inbox"></i> Received ({{ $incoming->count() }})</h3></div>
+    <div class="panel-head"><h3><i class="fa-solid fa-inbox"></i> Received ({{ $incoming->total() }})</h3></div>
     @forelse($incoming as $exchange)
       @include('dashboard.exchanges._row', ['actions' => true, 'showMessage' => true])
     @empty
@@ -13,10 +13,11 @@
         Requests for your listings will show up here. <a class="link" href="{{ route('listings.mine') }}">Manage your listings</a>.
       </x-empty>
     @endforelse
+    @if($incoming->hasPages()){{ $incoming->links() }}@endif
   </div>
 
   <div class="panel">
-    <div class="panel-head"><h3><i class="fa-solid fa-paper-plane"></i> Sent ({{ $outgoing->count() }})</h3></div>
+    <div class="panel-head"><h3><i class="fa-solid fa-paper-plane"></i> Sent ({{ $outgoing->total() }})</h3></div>
     @forelse($outgoing as $exchange)
       @include('dashboard.exchanges._row', ['showMessage' => true])
     @empty
@@ -24,5 +25,6 @@
         <x-slot:action><a class="b by" href="{{ route('listings.browse') }}">Browse listings</a></x-slot:action>
       </x-empty>
     @endforelse
+    @if($outgoing->hasPages()){{ $outgoing->links() }}@endif
   </div>
 @endsection

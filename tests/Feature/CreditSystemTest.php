@@ -117,7 +117,12 @@ class CreditSystemTest extends TestCase
         $session = $this->schedule($this->activeExchange($teacher, $learner), $learner);
         $creditRequest = $this->completeAndClaim($session, $teacher);
         $this->assertSame(1, app(CreditService::class)->balance($teacher));
-        $this->actingAs($admin)->get(route('admin.credits.index'))->assertOk()->assertSee($teacher->email);
+        $this->actingAs($admin)->get(route('admin.credits.index'))
+            ->assertOk()
+            ->assertSee($teacher->email)
+            ->assertSee('data-current-page="1"', false)
+            ->assertSee('data-credit-request-id="'.$creditRequest->id.'"', false)
+            ->assertSee('Approve +1 credit');
 
         $otherTeacher = User::factory()->create();
         $learningSession = $this->schedule($this->activeExchange($otherTeacher, $teacher), $teacher, 'learning');

@@ -6,12 +6,12 @@
 @section('content')
   <div class="stats">
     <x-stat icon="fa-star" label="Average rating" :value="$average ? $average.' / 5' : '—'" />
-    <x-stat icon="fa-comment" label="Reviews received" :value="$received->count()" />
-    <x-stat icon="fa-pen" label="Reviews written" :value="$written->count()" />
-    <x-stat icon="fa-hourglass-half" label="Waiting for your review" :value="$toReview->count()" />
+    <x-stat icon="fa-comment" label="Reviews received" :value="$received->total()" />
+    <x-stat icon="fa-pen" label="Reviews written" :value="$written->total()" />
+    <x-stat icon="fa-hourglass-half" label="Waiting for your review" :value="$toReview->total()" />
   </div>
 
-  @if($toReview->isNotEmpty())
+  @if($toReview->count())
     <div class="panel mb">
       <div class="panel-head"><h3><i class="fa-solid fa-hourglass-half"></i> Waiting for your review</h3></div>
       @foreach($toReview as $exchange)
@@ -20,6 +20,7 @@
           <a class="b by sm" href="{{ route('exchanges.show', $exchange) }}#reviews">Write review</a>
         </div>
       @endforeach
+      @if($toReview->hasPages()){{ $toReview->links() }}@endif
     </div>
   @endif
 
@@ -38,6 +39,7 @@
       @empty
         <x-empty icon="fa-star" title="No reviews yet">Complete an exchange and your partner can review you.</x-empty>
       @endforelse
+      @if($received->hasPages()){{ $received->links() }}@endif
     </div>
     <div class="panel">
       <div class="panel-head"><h3><i class="fa-solid fa-pen"></i> Written by you</h3></div>
@@ -53,6 +55,7 @@
       @empty
         <p class="mu small">You haven't written any reviews yet.</p>
       @endforelse
+      @if($written->hasPages()){{ $written->links() }}@endif
     </div>
   </div>
 @endsection

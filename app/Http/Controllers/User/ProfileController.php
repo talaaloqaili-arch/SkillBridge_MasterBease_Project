@@ -15,8 +15,8 @@ class ProfileController extends Controller
 
         return view('dashboard.profile', [
             'user' => $user,
-            'known' => $user->knownSkills()->with('category')->get(),
-            'wanted' => $user->wantedSkills()->with('category')->get(),
+            'known' => $user->knownSkills()->wherePivot('status', 'active')->with('category')->get(),
+            'wanted' => $user->wantedSkills()->wherePivot('status', 'active')->with('category')->get(),
         ]);
     }
 

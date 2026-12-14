@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const createForm = document.getElementById('createUserForm');
     const editDialog = document.getElementById('userEditDialog');
     const editForm = document.getElementById('editUserForm');
-    let currentPage = 1;
+    let currentPage = Number(manager.dataset.currentPage) || 1;
     let searchTimer;
 
     function showMessage(text, isError = false) {
@@ -182,6 +182,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    pagination.addEventListener('click', (event) => {
+        const link = event.target.closest('a[href]');
+        if (!link) return;
+        const page = Number(new URL(link.href, window.location.href).searchParams.get('page'));
+        if (!Number.isInteger(page) || page < 1) return;
+        event.preventDefault();
+        loadUsers(page);
+    });
+
     async function updateUser(id, data) {
         try {
             const result = await request(`${apiUrl}/${id}`, {
@@ -205,6 +214,30 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (error) {
             showMessage(error.message, true);
         }
+    }
+
+    function bindInitialActions() {
+        usersTable.querySelectorAll('tr').forEach((row) => {
+            const editButton = row.querySelector('[data-edit-user]');
+            const toggleButton = row.querySelector('[data-toggle-user]');
+            const roleButton = row.querySelector('[data-role-user]');
+            const deleteButton = row.querySelector('[data-delete-user]');
+            const firstAction = editButton || toggleButton || roleButton || deleteButton;
+            if (!firstAction) return;
+
+            const user = {
+                id: Number(firstAction.dataset.editUser || firstAction.dataset.toggleUser || firstAction.dataset.roleUser || firstAction.dataset.deleteUser),
+                name: row.querySelector('[data-label="User"] b')?.textContent || '',
+                email: row.querySelector('[data-label="User"] .xs')?.textContent || '',
+                role: row.querySelector('[data-label="Role"]')?.textContent.trim().toLowerCase() || 'student',
+                is_active: row.querySelector('[data-label="Status"]')?.textContent.trim().toLowerCase() === 'active',
+            };
+
+            editButton?.addEventListener('click', () => openEditDialog(user));
+            toggleButton?.addEventListener('click', () => updateUser(user.id, { is_active: !user.is_active }));
+            roleButton?.addEventListener('click', () => updateUser(user.id, { role: user.role === 'admin' ? 'student' : 'admin' }));
+            deleteButton?.addEventListener('click', () => deleteUser(user));
+        });
     }
 
     function openEditDialog(user) {
@@ -264,7 +297,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    bindInitialActions();
     document.getElementById('cancelUserEdit').addEventListener('click', () => editDialog.close());
-
-    loadUsers(currentPage);
 });

@@ -12,7 +12,7 @@
   <div class="cols-wide">
     <div class="stack">
       <div class="panel">
-        <div class="panel-head"><h3><i class="fa-solid fa-calendar-check"></i> Upcoming ({{ $upcoming->count() }})</h3></div>
+        <div class="panel-head"><h3><i class="fa-solid fa-calendar-check"></i> Upcoming ({{ $upcoming->total() }})</h3></div>
         @forelse($upcoming as $session)
           @php($partner = $session->exchange->otherParticipant($me))
           <div class="list-item">
@@ -33,6 +33,7 @@
         @empty
           <x-empty icon="fa-calendar-plus" title="No upcoming sessions">Open an active exchange to schedule a session.</x-empty>
         @endforelse
+        @if($upcoming->hasPages()){{ $upcoming->links() }}@endif
       </div>
 
       <div class="panel">
@@ -61,6 +62,7 @@
         @empty
           <p class="mu small">Nothing here yet.</p>
         @endforelse
+        @if($past->hasPages()){{ $past->links() }}@endif
       </div>
     </div>
 
@@ -74,6 +76,7 @@
       @empty
         <p class="mu small">You need an active exchange to schedule sessions. <a class="link" href="{{ route('exchanges.requests') }}">Check your requests</a>.</p>
       @endforelse
+      @if($activeExchanges->hasPages()){{ $activeExchanges->links() }}@endif
     </div>
   </div>
 @endsection

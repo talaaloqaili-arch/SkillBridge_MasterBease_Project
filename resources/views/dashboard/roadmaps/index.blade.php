@@ -6,7 +6,7 @@
 @section('content')
   <div class="cols-wide">
     <div class="panel">
-      <div class="panel-head"><h3><i class="fa-solid fa-route"></i> My roadmaps ({{ $roadmaps->count() }})</h3></div>
+      <div class="panel-head"><h3><i class="fa-solid fa-route"></i> My roadmaps ({{ $roadmaps->total() }})</h3></div>
       @forelse($roadmaps as $roadmap)
         <div class="list-item">
           <div class="ic" style="margin:0;width:40px;height:40px;font-size:16px"><i class="fa-solid fa-route"></i></div>
@@ -27,6 +27,7 @@
       @empty
         <x-empty icon="fa-map" title="No roadmaps yet">Pick a skill on the right and generate your first learning plan.</x-empty>
       @endforelse
+      @if($roadmaps->hasPages()){{ $roadmaps->links() }}@endif
     </div>
 
     <form method="POST" action="{{ route('roadmaps.store') }}" class="panel stack" novalidate>

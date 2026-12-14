@@ -6,7 +6,14 @@
 @section('content')
   <div id="listingManager"
        data-api-url="{{ url('/api/listings') }}"
-       data-listing-url="{{ route('listings.show', '__LISTING__') }}">
+       data-listing-url="{{ route('listings.show', '__LISTING__') }}"
+       data-current-page="{{ $listings->currentPage() }}"
+       data-initial-listings="{{ $listings->getCollection()->map(fn ($listing) => [
+         'id' => $listing->id,
+         'title' => $listing->title,
+         'status' => $listing->status,
+         'exchanges_count' => $listing->exchanges_count,
+       ])->values()->toJson() }}">
     <div id="listingsMessage" class="flash" role="status" aria-live="polite" hidden></div>
     <form class="toolbar" id="listingFilters" method="GET" action="{{ route('admin.listings.index') }}" role="search" data-no-loading>
       <label class="sr-only" for="listingSearch">Search listings</label>

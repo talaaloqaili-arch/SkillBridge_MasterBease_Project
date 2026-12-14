@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Models\SkillListing;
 use App\Models\User;
 use App\Models\UserSkillListing;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /** Finds peers using active skill listings and reciprocal learning goals. */
 class MatchService
@@ -19,26 +21,31 @@ class MatchService
             return collect();
         }
         $known = $user->listings()->active()->offering()->pluck('skill_id')->unique();
+        $mutualMatch = DB::table('user_skill_listings as reciprocal_requests')
+            ->selectRaw('1')
+            ->whereColumn('reciprocal_requests.user_id', 'user_skill_listings.user_id')
+            ->where('reciprocal_requests.status', UserSkillListing::STATUS_ACTIVE)
+            ->where('reciprocal_requests.listing_type', UserSkillListing::TYPE_REQUEST)
+            ->whereIn('reciprocal_requests.skill_id', $known);
 
-        return SkillListing::query()
+        $listings = SkillListing::query()
             ->active()
             ->where('listing_type', SkillListing::TYPE_OFFER)
             ->where('user_id', '!=', $user->id)
             ->whereIn('skill_id', $wanted)
             ->whereHas('user', fn ($q) => $q->students()->active())
             ->with(['user', 'skill.category'])
-            ->get()
-            ->map(function (SkillListing $listing) use ($known) {
-                $listing->match_score = UserSkillListing::where('user_id', $listing->user_id)
-                    ->active()
-                    ->where('listing_type', UserSkillListing::TYPE_REQUEST)
-                    ->whereIn('skill_id', $known)->exists() ? 2 : 1;
+            ->addSelect(['mutual_match' => $mutualMatch])
+            ->orderByDesc('mutual_match')
+            ->orderBy('user_skill_listings.id')
+            ->limit(max(0, $limit))
+            ->get();
 
-                return $listing;
-            })
-            ->sortByDesc('match_score')
-            ->take($limit)
-            ->values();
+        foreach ($listings as $listing) {
+            $listing->match_score = $listing->mutual_match ? 2 : 1;
+        }
+
+        return $listings;
     }
 
     /**
@@ -70,10 +77,9 @@ class MatchService
             ->active()
             ->where('id', '!=', $user->getKey())
             ->whereHas('listings', fn ($query) => $query->active()->whereIn('skill_id', $relevantSkillIds))
-            ->with(['listings' => fn ($query) => $query->active()->with('skill.category')])
-            ->get();
+            ->with(['listings' => fn ($query) => $query->active()->with('skill.category')]);
 
-        $matches = $candidates->map(function (User $candidate) use ($myOffers, $myRequests, $myWantedSkillIds) {
+        $mapCandidate = function (User $candidate) use ($myOffers, $myRequests, $myWantedSkillIds) {
             $candidateOffers = $candidate->listings
                 ->where('listing_type', UserSkillListing::TYPE_OFFER)
                 ->unique('skill_id')
@@ -136,35 +142,10 @@ class MatchService
                 'explanation' => $explanation,
                 'offer_listing' => $canTeachYou->first(),
             ];
-        })->filter();
-
-        if (isset($filters['category_id'])) {
-            $matches = $matches->filter(fn (array $match) => $match['can_teach_you']
-                ->concat($match['can_learn_from_you'])
-                ->contains(fn (UserSkillListing $listing) => $listing->skill?->category_id === $filters['category_id']));
-        }
-
-        if (isset($filters['skill_id'])) {
-            $matches = $matches->filter(fn (array $match) => $match['can_teach_you']
-                ->concat($match['can_learn_from_you'])
-                ->contains('skill_id', $filters['skill_id']));
-        }
-
-        if (isset($filters['proficiency_level'])) {
-            $matches = $matches->filter(fn (array $match) => $match['can_teach_you']
-                ->contains('proficiency_level', $filters['proficiency_level']));
-        }
-
-        if (isset($filters['min_score'])) {
-            $matches = $matches->filter(fn (array $match) => $match['score'] >= $filters['min_score']);
-        }
-
-        if (($filters['mutual_only'] ?? false) === true) {
-            $matches = $matches->where('is_mutual', true);
-        }
+        };
 
         $sort = $filters['sort'] ?? 'best';
-        $matches = $matches->sort(function (array $left, array $right) use ($sort) {
+        $sortMatches = function (array $left, array $right) use ($sort) {
             if ($sort === 'recent') {
                 $leftActive = $left['user']->last_active_at;
                 $rightActive = $right['user']->last_active_at;
@@ -191,29 +172,78 @@ class MatchService
 
             return $right['score'] <=> $left['score']
                 ?: strcasecmp($left['user']->name, $right['user']->name);
+        };
+
+        $limit = max(1, $limit);
+        $matches = collect();
+        $candidates->chunkById(100, function (Collection $batch) use (
+            &$matches,
+            $mapCandidate,
+            $filters,
+            $sortMatches,
+            $limit
+        ) {
+            $batchMatches = $batch->map($mapCandidate)->filter();
+
+            if (isset($filters['category_id'])) {
+                $batchMatches = $batchMatches->filter(fn (array $match) => $match['can_teach_you']
+                    ->concat($match['can_learn_from_you'])
+                    ->contains(fn (UserSkillListing $listing) => $listing->skill?->category_id === $filters['category_id']));
+            }
+
+            if (isset($filters['skill_id'])) {
+                $batchMatches = $batchMatches->filter(fn (array $match) => $match['can_teach_you']
+                    ->concat($match['can_learn_from_you'])
+                    ->contains('skill_id', $filters['skill_id']));
+            }
+
+            if (isset($filters['proficiency_level'])) {
+                $batchMatches = $batchMatches->filter(fn (array $match) => $match['can_teach_you']
+                    ->contains('proficiency_level', $filters['proficiency_level']));
+            }
+
+            if (isset($filters['min_score'])) {
+                $batchMatches = $batchMatches->filter(fn (array $match) => $match['score'] >= $filters['min_score']);
+            }
+
+            if (($filters['mutual_only'] ?? false) === true) {
+                $batchMatches = $batchMatches->where('is_mutual', true);
+            }
+
+            $matches = $matches->concat($batchMatches)
+                ->sort($sortMatches)
+                ->take($limit)
+                ->values();
         });
 
-        return $this->explanations->generate($matches->take(max(1, $limit))->values());
+        return $this->explanations->generate($matches);
     }
 
     /** IDs of users who want to learn something I know and teach something I want. */
-    public function complementaryUserIds(User $user): Collection
+    public function complementaryUsersQuery(User $user): Builder
     {
         $mine = $user->listings()->active()->get(['skill_id', 'listing_type']);
         $known = $mine->where('listing_type', UserSkillListing::TYPE_OFFER)->pluck('skill_id')->unique();
         $wanted = $mine->where('listing_type', UserSkillListing::TYPE_REQUEST)->pluck('skill_id')->unique();
+        $students = User::students()->active()->where('users.id', '!=', $user->getKey());
+
         if ($known->isEmpty() || $wanted->isEmpty()) {
+            return $students->whereRaw('1 = 0');
+        }
+
+        return $students
+            ->whereHas('listings', fn ($query) => $query->active()->offering()->whereIn('skill_id', $wanted))
+            ->whereHas('listings', fn ($query) => $query->active()->requesting()->whereIn('skill_id', $known));
+    }
+
+    public function complementaryUserIds(User $user, array $withinIds): Collection
+    {
+        if ($withinIds === []) {
             return collect();
         }
 
-        $teachMyWants = UserSkillListing::active()->whereIn('skill_id', $wanted)->offering()
-            ->whereHas('user', fn ($query) => $query->students()->active())->pluck('user_id');
-        $wantMyKnown = UserSkillListing::active()->whereIn('skill_id', $known)->requesting()
-            ->whereHas('user', fn ($query) => $query->students()->active())->pluck('user_id');
-
-        return $teachMyWants->intersect($wantMyKnown)
-            ->reject(fn ($id) => (int) $id === (int) $user->id)
-            ->unique()
-            ->values();
+        return $this->complementaryUsersQuery($user)
+            ->whereIn('users.id', $withinIds)
+            ->pluck('users.id');
     }
 }

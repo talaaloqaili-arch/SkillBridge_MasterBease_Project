@@ -20,8 +20,8 @@ class ListingController extends Controller
     public function index(Request $request)
     {
         $listings = $request->user()->listings()->with('skill.category')
-                ->withCount(['exchanges', 'exchanges as pending_count' => fn ($q) => $q->where('status', Exchange::PENDING)])
-                ->latest()->get();
+            ->withCount(['exchanges', 'exchanges as pending_count' => fn ($q) => $q->where('status', Exchange::PENDING)])
+            ->latest()->paginate(10)->withQueryString();
 
         return view('dashboard.listings.index', compact('listings'));
     }
@@ -29,14 +29,14 @@ class ListingController extends Controller
     public function create()
     {
         return $this->formPage(new UserSkillListing([
-                'status' => UserSkillListing::STATUS_ACTIVE,
-                'listing_type' => UserSkillListing::TYPE_OFFER,
-                'proficiency_level' => 'intermediate',
-                'day_of_week' => 1,
-                'start_time' => '18:00',
-                'end_time' => '20:00',
-                'timezone' => 'Asia/Amman',
-            ]));
+            'status' => UserSkillListing::STATUS_ACTIVE,
+            'listing_type' => UserSkillListing::TYPE_OFFER,
+            'proficiency_level' => 'intermediate',
+            'day_of_week' => 1,
+            'start_time' => '18:00',
+            'end_time' => '20:00',
+            'timezone' => 'Asia/Amman',
+        ]));
     }
 
     public function store(ListingRequest $request)

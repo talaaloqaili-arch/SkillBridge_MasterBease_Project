@@ -4,7 +4,16 @@
 @section('subtitle', 'The skill catalog students choose from. Skills used by listings cannot be deleted.')
 
 @section('content')
-  <div id="skillManager" data-api-url="{{ url('/api/skills') }}">
+  <div id="skillManager"
+       data-api-url="{{ url('/api/skills') }}"
+       data-current-page="{{ $skills->currentPage() }}"
+       data-initial-skills="{{ $skills->getCollection()->map(fn ($skill) => [
+         'id' => $skill->id,
+         'name' => $skill->name,
+         'category_id' => $skill->category_id,
+         'description' => $skill->description,
+         'listings_count' => $skill->listings_count,
+       ])->values()->toJson() }}">
     <div id="skillsMessage" class="flash" role="status" aria-live="polite" hidden></div>
 
     <form class="toolbar" id="skillFilters" method="GET" action="{{ route('admin.skills.index') }}" role="search" data-no-loading>

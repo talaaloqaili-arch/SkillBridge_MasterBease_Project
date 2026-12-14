@@ -30,10 +30,8 @@
   @endphp
 
   <div id="adminDashboard"
-       data-api-url="{{ url('/api/dashboard') }}"
        data-initial-statuses='@json($byStatus)'
        data-initial-top-skills='@json($topSkills->map->only(["name", "listings_count"])->values())'>
-    <div id="dashboardMessage" class="flash" role="status" aria-live="polite" hidden></div>
     <div class="stats">
       <x-stat icon="fa-user-graduate" label="Students ({{ $stats['active_students'] }} active)" :value="$stats['students']" :href="route('admin.users.index')" data-stat-key="students" data-stat-label="Students" data-stat-active-key="active_students" />
       <x-stat icon="fa-layer-group" label="Categories" :value="$stats['categories']" :href="route('admin.categories.index')" data-stat-key="categories" data-stat-label="Categories" />

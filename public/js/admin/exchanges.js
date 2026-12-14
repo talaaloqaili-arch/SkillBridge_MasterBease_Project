@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const count = document.getElementById('exchangesCount');
     const pagination = document.getElementById('exchangesPagination');
     const message = document.getElementById('exchangesMessage');
-    let currentPage = 1;
+    let currentPage = Number(manager.dataset.currentPage) || 1;
     let searchTimer;
 
     function cell(row, text, className = '') {
@@ -110,5 +110,12 @@ document.addEventListener('DOMContentLoaded', () => {
         searchTimer = window.setTimeout(() => load(1), 250);
     });
     statusFilter.addEventListener('change', () => load(1));
-    load(currentPage);
+    pagination.addEventListener('click', (event) => {
+        const link = event.target.closest('a[href]');
+        if (!link) return;
+        const page = Number(new URL(link.href, window.location.href).searchParams.get('page'));
+        if (!Number.isInteger(page) || page < 1) return;
+        event.preventDefault();
+        load(page);
+    });
 });

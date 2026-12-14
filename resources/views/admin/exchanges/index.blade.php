@@ -6,11 +6,12 @@
 @section('content')
   <div id="exchangeManager"
        data-api-url="{{ url('/api/exchanges') }}"
-       data-show-url="{{ route('admin.exchanges.show', '__EXCHANGE__') }}">
+       data-show-url="{{ route('admin.exchanges.show', '__EXCHANGE__') }}"
+       data-current-page="{{ $exchanges->currentPage() }}">
     <div id="exchangesMessage" class="flash" role="status" aria-live="polite" hidden></div>
     <form class="toolbar" id="exchangeFilters" method="GET" action="{{ route('admin.exchanges.index') }}" role="search" data-no-loading>
       <label class="sr-only" for="exchangeSearch">Search exchanges</label>
-      <input id="exchangeSearch" name="q" class="inp" placeholder="Search listing or participants…">
+      <input id="exchangeSearch" name="q" class="inp" value="{{ $filters['q'] ?? '' }}" placeholder="Search listing or participants…">
       <label class="sr-only" for="exchangeStatusFilter">Status</label>
       <select id="exchangeStatusFilter" class="inp" name="status">
         <option value="">All statuses</option>

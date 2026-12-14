@@ -21,16 +21,18 @@ class MessageController extends Controller
             ->withCount(['messages as unread_count' => fn ($q) => $q->where('sender_id', '!=', $me->id)->whereNull('read_at')])
             ->withMax('messages', 'created_at')
             ->orderByDesc('messages_max_created_at')->orderByDesc('updated_at')
-            ->get();
+            ->paginate(20)->withQueryString();
 
         $current = null;
-        $thread = collect();
+        $thread = null;
         if ($id = $request->integer('exchange')) {
             $current = Exchange::with(['requester', 'recipient', 'listing'])->findOrFail($id);
             $this->authorize('message', $current);
             $this->exchanges->markMessagesRead($current, $me);
-            $thread = $current->messages()->with('sender')->get();
-            $conversations->firstWhere('id', $current->id)?->setAttribute('unread_count', 0);
+            $thread = $current->messages()->with('sender')->reorder('messages.id', 'desc')
+                ->paginate(50, ['*'], 'message_page')->withQueryString();
+            $thread->setCollection($thread->getCollection()->reverse()->values());
+            $conversations->getCollection()->firstWhere('id', $current->id)?->setAttribute('unread_count', 0);
         }
 
         return view('dashboard.messages', [
@@ -46,6 +48,9 @@ class MessageController extends Controller
         $data = $request->validate(['message' => ['required', 'string', 'max:2000']]);
         $this->exchanges->sendMessage($exchange, $request->user(), trim($data['message']));
 
-        return redirect()->to(route('messages.index', ['exchange' => $exchange->id]).'#latest');
+        return redirect()->to(route('messages.index', array_filter([
+            'exchange' => $exchange->id,
+            'page' => $request->query('page'),
+        ])).'#latest');
     }
 }

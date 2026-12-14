@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', async () => {
+document.addEventListener('DOMContentLoaded', () => {
     const editor = document.getElementById('exchangeEditor');
     if (!editor) return;
 
@@ -7,13 +7,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const statusInput = document.getElementById('status');
     const statusBadge = document.getElementById('exchangeStatusBadge');
     const message = document.getElementById('exchangeMessage');
-
-    try {
-        const result = await api.request(editor.dataset.apiUrl);
-        statusInput.value = result.data.status;
-    } catch (error) {
-        api.showMessage(message, error.message, true);
-    }
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();

@@ -5,7 +5,7 @@
 @section('subtitle', 'Change roles, suspend or delete accounts.')
 
 @section('content')
-<div id="userManager" data-api-url="{{ url('/api/users') }}">
+<div id="userManager" data-api-url="{{ url('/api/users') }}" data-current-page="{{ $users->currentPage() }}">
   <div id="usersMessage" class="flash" role="status" aria-live="polite" hidden></div>
 
   <div class="cols-wide user-management-layout">

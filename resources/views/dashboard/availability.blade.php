@@ -32,5 +32,6 @@
         @endforeach
       </div>
     @endif
+    @if($availability->hasPages()){{ $availability->links() }}@endif
   </div>
 @endsection

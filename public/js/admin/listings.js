@@ -14,7 +14,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const pagination = document.getElementById('listingsPagination');
     const message = document.getElementById('listingsMessage');
     const listingsById = new Map();
-    let currentPage = 1;
+    const initialListings = JSON.parse(manager.dataset.initialListings || '[]');
+    initialListings.forEach((listing) => listingsById.set(String(listing.id), listing));
+    let currentPage = Number(manager.dataset.currentPage) || 1;
     let searchTimer;
 
     function addCell(row, value, className = '') {
@@ -142,6 +144,15 @@ document.addEventListener('DOMContentLoaded', () => {
     typeFilter.addEventListener('change', () => loadListings(1));
     statusFilter.addEventListener('change', () => loadListings(1));
 
+    pagination.addEventListener('click', (event) => {
+        const link = event.target.closest('a[href]');
+        if (!link) return;
+        const page = Number(new URL(link.href, window.location.href).searchParams.get('page'));
+        if (!Number.isInteger(page) || page < 1) return;
+        event.preventDefault();
+        loadListings(page);
+    });
+
     table.addEventListener('click', async (event) => {
         const button = event.target.closest('button[data-toggle-listing], button[data-delete-listing]');
         if (!button) return;
@@ -169,5 +180,4 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    loadListings(currentPage);
 });

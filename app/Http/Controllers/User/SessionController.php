@@ -17,19 +17,20 @@ class SessionController extends Controller
 
     public function index(Request $request)
     {
-        $ids = $request->user()->exchanges()->pluck('id');
+        $ids = $request->user()->exchanges()->select('exchanges.id');
         $with = ['exchange.requester', 'exchange.recipient', 'exchange.listing', 'skill', 'teacher', 'creditRequest'];
 
         $upcoming = ExchangeSession::whereIn('exchange_id', $ids)
-                ->whereIn('status', [ExchangeSession::PENDING, ExchangeSession::ACCEPTED])
-                ->where('scheduled_at', '>=', now())->with($with)->orderBy('scheduled_at')->get();
+            ->whereIn('status', [ExchangeSession::PENDING, ExchangeSession::ACCEPTED])
+            ->where('scheduled_at', '>=', now())->with($with)->orderBy('scheduled_at')
+            ->paginate(10, ['*'], 'upcoming_page')->withQueryString();
         $past = ExchangeSession::whereIn('exchange_id', $ids)
-                ->where(fn ($q) => $q->whereNotIn('status', [ExchangeSession::PENDING, ExchangeSession::ACCEPTED])
-                    ->orWhere('scheduled_at', '<', now()))
-                ->with($with)->latest('scheduled_at')->take(20)->get();
+            ->where(fn ($q) => $q->whereNotIn('status', [ExchangeSession::PENDING, ExchangeSession::ACCEPTED])
+                ->orWhere('scheduled_at', '<', now()))
+            ->with($with)->latest('scheduled_at')->paginate(20, ['*'], 'past_page')->withQueryString();
         $activeExchanges = $request->user()->exchanges()->where('status', Exchange::ACTIVE)
-                ->with(['listing.skill', 'offeredSkill', 'requester', 'recipient'])->get();
-        $me = $request->user();
+            ->with(['listing.skill', 'offeredSkill', 'requester', 'recipient'])
+            ->latest('started_at')->paginate(10, ['*'], 'exchange_page')->withQueryString();
 
         return view('dashboard.sessions', [
             'upcoming' => $upcoming,

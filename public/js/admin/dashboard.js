@@ -1,9 +1,7 @@
-document.addEventListener('DOMContentLoaded', async () => {
+document.addEventListener('DOMContentLoaded', () => {
     const dashboard = document.getElementById('adminDashboard');
     if (!dashboard) return;
 
-    const api = window.SkillBridgeAdminApi;
-    const message = document.getElementById('dashboardMessage');
     const chartColors = {
         navy: getComputedStyle(document.documentElement).getPropertyValue('--navy').trim() || '#001830',
         gold: getComputedStyle(document.documentElement).getPropertyValue('--y').trim() || '#e5b000',
@@ -19,30 +17,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     let topSkillsData = [];
     let skillRows = [];
     let hoveredSkillIndex = -1;
-
-    function element(tag, text, className = '') {
-        const node = document.createElement(tag);
-        if (text !== null) node.textContent = text;
-        if (className) node.className = className;
-        return node;
-    }
-
-    function updateStats(stats) {
-        document.querySelectorAll('[data-stat-key]').forEach((stat) => {
-            const key = stat.dataset.statKey;
-            const value = stat.querySelector('b');
-            const label = stat.querySelector('span');
-            if (value && Object.prototype.hasOwnProperty.call(stats, key)) {
-                value.textContent = stats[key];
-            }
-            if (label && stat.dataset.statActiveKey) {
-                label.textContent = `${stat.dataset.statLabel} (${stats[stat.dataset.statActiveKey]} active)`;
-            }
-            if (label && stat.dataset.statAverageKey) {
-                label.textContent = `${stat.dataset.statLabel} (avg ${stats[stat.dataset.statAverageKey] || '—'})`;
-            }
-        });
-    }
 
     function prepareCanvas(canvasId) {
         const canvas = document.getElementById(canvasId);
@@ -302,57 +276,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }, 100);
     });
 
-    function updateUsers(users) {
-        const container = document.getElementById('dashboardUsers');
-        container.replaceChildren();
-        if (!users.length) {
-            container.appendChild(element('p', 'No members yet.', 'mu small'));
-            return;
-        }
-        users.forEach((user) => {
-            const row = element('div', null, 'list-item');
-            const details = element('div', null, 'grow');
-            details.append(
-                element('b', user.name, 'truncate'),
-                element('small', `${user.email} · ${new Date(user.created_at).toLocaleDateString()}`, 'truncate'),
-            );
-            row.append(details, element('span', user.role, api.badgeClass(user.role)));
-            container.appendChild(row);
-        });
-    }
-
-    function updateExchanges(exchanges) {
-        const container = document.getElementById('dashboardExchanges');
-        container.replaceChildren();
-        if (!exchanges.length) {
-            container.appendChild(element('p', 'No exchanges yet.', 'mu small'));
-            return;
-        }
-        exchanges.forEach((exchange) => {
-            const row = element('div', null, 'list-item');
-            const details = element('div', null, 'grow');
-            details.append(
-                element('b', exchange.listing || 'Listing unavailable', 'truncate'),
-                element('small', `${exchange.requester || 'Unknown'} → ${exchange.recipient || 'Unknown'}`),
-            );
-            row.append(details, element('span', exchange.status, api.badgeClass(exchange.status)));
-            container.appendChild(row);
-        });
-    }
-
-    try {
-        updateStatuses(JSON.parse(dashboard.dataset.initialStatuses));
-        updateTopSkills(JSON.parse(dashboard.dataset.initialTopSkills));
-
-        const result = await api.request(dashboard.dataset.apiUrl);
-        const data = result.data;
-        updateStats(data.stats);
-        updateStatuses(data.by_status);
-        updateTopSkills(data.top_skills);
-        updateUsers(data.latest_users);
-        updateExchanges(data.latest_exchanges);
-        api.showMessage(message, '');
-    } catch (error) {
-        api.showMessage(message, error.message, true);
-    }
+    updateStatuses(JSON.parse(dashboard.dataset.initialStatuses));
+    updateTopSkills(JSON.parse(dashboard.dataset.initialTopSkills));
 });

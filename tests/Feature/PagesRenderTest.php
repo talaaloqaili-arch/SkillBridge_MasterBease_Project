@@ -183,6 +183,7 @@ class PagesRenderTest extends TestCase
         $urls = [
             '/dashboard', '/profile', '/my-skills', '/my-skills/learning', '/availability', '/my-listings',
             '/my-listings/create', '/my-listings/'.$listing->id.'/edit', '/students', '/students?matches=1',
+            '/students?category=programming',
             '/students/'.$other->id, '/exchanges/requests', '/exchanges/active', '/exchanges/'.$exchange->id,
             '/sessions', '/messages', '/messages?exchange='.$exchange->id, '/reviews', '/notifications',
             '/roadmaps', '/roadmaps/'.AiRoadmap::first()->id, '/settings', '/listings/'.$publicListing->id,

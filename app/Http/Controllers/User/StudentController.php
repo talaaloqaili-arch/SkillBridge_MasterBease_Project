@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Skill;
 use App\Models\User;
+use App\Models\UserSkillListing;
 use App\Services\MatchService;
 use Illuminate\Http\Request;
 
@@ -20,7 +21,7 @@ class StudentController extends Controller
             'matches' => ['nullable', 'boolean'],
         ]);
         $me = $request->user();
-        $complementary = $matches->complementaryUserIds($me);
+        $complementaryUsers = $matches->complementaryUsersQuery($me);
 
         $students = User::students()->active()
             ->where('id', '!=', $me->id)
@@ -28,16 +29,18 @@ class StudentController extends Controller
                 ->where('name', 'like', "%{$term}%")
                 ->orWhereHas('skills', fn ($q) => $q->where('name', 'like', "%{$term}%"))))
             ->when($filters['category'] ?? null, function ($q, $slug) {
-                $category = Category::all()->first(fn (Category $item) => $item->slug === $slug);
+                $category = Category::query()->get(['id', 'name'])
+                    ->first(fn (Category $item) => $item->slug === $slug);
                 $q->whereHas('skills.category', fn ($q) => $category
                     ? $q->whereKey($category->id)
                     : $q->whereRaw('1 = 0'));
             })
-            ->when($request->boolean('matches'), fn ($q) => $q->whereIn('id', $complementary))
+            ->when($request->boolean('matches'), fn ($q) => $q->whereIn('users.id', $complementaryUsers->select('users.id')))
             ->with(['knownSkills', 'wantedSkills'])
             ->withAvg('reviewsReceived', 'rating')
             ->orderBy('name')
             ->paginate(12)->withQueryString();
+        $complementary = $matches->complementaryUserIds($me, $students->getCollection()->pluck('id')->all());
 
         return view('dashboard.students.index', [
             'students' => $students,
@@ -53,9 +56,16 @@ class StudentController extends Controller
 
         $user->loadAvg('reviewsReceived', 'rating')->loadCount('reviewsReceived');
 
-        $known = $user->listings()->offering()->with('skill.category')->get()->unique('skill_id');
-        $wanted = $user->listings()->requesting()->with('skill.category')->get()->unique('skill_id');
-        $listings = $user->listings()->active()->with('skill.category')->latest()->get();
+        $known = $user->listings()
+            ->where('status', UserSkillListing::STATUS_ACTIVE)
+            ->where('listing_type', UserSkillListing::TYPE_OFFER)
+            ->with('skill.category')->get()->unique('skill_id');
+        $wanted = $user->listings()
+            ->where('status', UserSkillListing::STATUS_ACTIVE)
+            ->where('listing_type', UserSkillListing::TYPE_REQUEST)
+            ->with('skill.category')->get()->unique('skill_id');
+        $listings = $user->listings()->where('status', UserSkillListing::STATUS_ACTIVE)
+            ->with('skill.category')->latest()->get();
 
         return view('dashboard.students.show', [
             'student' => $user,

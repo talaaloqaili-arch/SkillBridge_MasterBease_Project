@@ -19,7 +19,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const saveButton = document.getElementById('saveSkillButton');
     const cancelButton = document.getElementById('cancelSkillEdit');
     const skillsById = new Map();
-    let currentPage = 1;
+    const initialSkills = JSON.parse(manager.dataset.initialSkills || '[]');
+    initialSkills.forEach((skill) => skillsById.set(String(skill.id), skill));
+    let currentPage = Number(manager.dataset.currentPage) || 1;
     let searchTimer;
 
     function showMessage(text, isError = false) {
@@ -205,6 +207,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     categoryFilter.addEventListener('change', () => loadSkills(1));
 
+    pagination.addEventListener('click', (event) => {
+        const link = event.target.closest('a[href]');
+        if (!link) return;
+        const page = Number(new URL(link.href, window.location.href).searchParams.get('page'));
+        if (!Number.isInteger(page) || page < 1) return;
+        event.preventDefault();
+        loadSkills(page);
+    });
+
     skillsTable.addEventListener('click', async (event) => {
         const button = event.target.closest('button[data-edit-skill], button[data-delete-skill]');
         if (!button) return;
@@ -251,5 +262,4 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     cancelButton.addEventListener('click', clearEditing);
-    loadSkills(currentPage);
 });

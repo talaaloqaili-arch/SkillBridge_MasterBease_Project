@@ -104,7 +104,8 @@ class ChatbotController extends Controller
             ->whereIn('listing_type', [UserSkillListing::TYPE_OFFER, UserSkillListing::TYPE_REQUEST])
             ->whereHas('user', fn (Builder $query) => $query->where('is_active', true))
             ->with(['skill:id,category_id,name,description', 'skill.category:id,name'])
-            ->get([
+            ->select([
+                'id',
                 'skill_id',
                 'title',
                 'description',
@@ -114,8 +115,10 @@ class ChatbotController extends Controller
                 'start_time',
                 'end_time',
                 'timezone',
-            ]);
+            ])
+            ->lazyById(100, 'user_skill_listings.id');
         $catalog = [];
+        /** @var UserSkillListing $listing */
         foreach ($catalogListings as $listing) {
             $catalog[] = [
                 'name' => $listing->title,

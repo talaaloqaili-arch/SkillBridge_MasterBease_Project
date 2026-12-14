@@ -4,7 +4,15 @@
 @section('subtitle', 'Group skills into categories. A category with skills cannot be deleted.')
 
 @section('content')
-  <div id="categoryManager" data-api-url="{{ url('/api/categories') }}">
+  <div id="categoryManager"
+       data-api-url="{{ url('/api/categories') }}"
+       data-current-page="{{ $categories->currentPage() }}"
+       data-initial-categories="{{ $categories->getCollection()->map(fn ($category) => [
+         'id' => $category->id,
+         'name' => $category->name,
+         'description' => $category->description,
+         'skills_count' => $category->skills_count,
+       ])->values()->toJson() }}">
     <div id="categoriesMessage" class="flash" role="status" aria-live="polite" hidden></div>
     <form class="toolbar" id="categoryFilters" role="search" data-no-loading>
       <label class="sr-only" for="categorySearch">Search categories</label>
@@ -16,7 +24,7 @@
       <section class="panel" aria-labelledby="categoriesHeading">
         <div class="panel-head">
           <h3 id="categoriesHeading"><i class="fa-solid fa-layer-group"></i> Skill categories</h3>
-          <span id="categoriesCount" class="small mu">{{ $categories->count() }} categories</span>
+          <span id="categoriesCount" class="small mu">{{ $categories->total() }} {{ $categories->total() === 1 ? 'category' : 'categories' }}</span>
         </div>
         <div class="table-wrap">
           <table class="table">
@@ -37,7 +45,13 @@
             </tbody>
           </table>
         </div>
-        <nav id="categoriesPagination" class="cluster mt" aria-label="Categories pagination"></nav>
+        <nav id="categoriesPagination" class="cluster mt" aria-label="Categories pagination">
+          @if($categories->lastPage() > 1)
+            <span class="small mu">Page {{ $categories->currentPage() }} of {{ $categories->lastPage() }}</span>
+            <button class="b sm" type="button" data-page="{{ $categories->currentPage() - 1 }}" @disabled($categories->onFirstPage())>Previous</button>
+            <button class="b sm" type="button" data-page="{{ $categories->currentPage() + 1 }}" @disabled(!$categories->hasMorePages())>Next</button>
+          @endif
+        </nav>
       </section>
 
       <form id="categoryForm" class="panel stack" data-category-id="{{ $editing?->id ?? '' }}" novalidate>

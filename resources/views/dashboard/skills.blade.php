@@ -9,7 +9,7 @@
   @php($levels = \App\Models\UserSkill::KNOWN_LEVELS)
   <div class="cols-wide">
     <div class="panel">
-      <div class="panel-head"><h3><i class="fa-solid {{ $wanted ? 'fa-graduation-cap' : 'fa-toolbox' }}"></i> {{ $wanted ? 'Learning wishlist' : 'Skills I teach' }} ({{ $items->count() }})</h3></div>
+      <div class="panel-head"><h3><i class="fa-solid {{ $wanted ? 'fa-graduation-cap' : 'fa-toolbox' }}"></i> {{ $wanted ? 'Learning wishlist' : 'Skills I teach' }} ({{ $items->total() }})</h3></div>
       @forelse($items as $item)
         <div class="list-item">
           <div class="ic" style="margin:0;width:40px;height:40px;font-size:16px"><i class="fa-solid {{ $item->skill->category->icon() }}"></i></div>
@@ -44,6 +44,7 @@
           {{ $wanted ? 'Add the first skill you would like to learn from a peer.' : 'Add a skill you can help another student with — small skills count too!' }}
         </x-empty>
       @endforelse
+      @if($items->hasPages()){{ $items->links() }}@endif
     </div>
 
     <form method="POST" action="{{ route('my-skills.store') }}" class="panel stack" novalidate>

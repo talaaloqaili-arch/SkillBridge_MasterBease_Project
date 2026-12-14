@@ -50,5 +50,6 @@
         </tbody>
       </table>
     </div>
+    @if($listings->hasPages()){{ $listings->links() }}@endif
   @endif
 @endsection

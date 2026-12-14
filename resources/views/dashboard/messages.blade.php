@@ -12,19 +12,22 @@
     </x-empty>
   @else
     <div @class(['inbox', 'has-thread' => $current])>
-      <nav class="inbox-list" aria-label="Conversations">
-        @foreach($conversations as $c)
-          @php($p = $c->otherParticipant($me))
-          <a href="{{ route('messages.index', ['exchange' => $c->id]) }}" @class(['on' => $current?->id === $c->id])>
-            <x-avatar :user="$p" />
-            <span class="grow">
-              <b class="truncate">{{ $p->name }}</b>
-              <small class="truncate">{{ $c->listing->title }}</small>
-            </span>
-            @if($c->unread_count)<span class="badge badge-yellow">{{ $c->unread_count }}</span>@endif
-          </a>
-        @endforeach
-      </nav>
+      <div class="inbox-sidebar">
+        <nav class="inbox-list" aria-label="Conversations">
+          @foreach($conversations as $c)
+            @php($p = $c->otherParticipant($me))
+            <a href="{{ route('messages.index', ['exchange' => $c->id]) }}" @class(['on' => $current?->id === $c->id])>
+              <x-avatar :user="$p" />
+              <span class="grow">
+                <b class="truncate">{{ $p->name }}</b>
+                <small class="truncate">{{ $c->listing->title }}</small>
+              </span>
+              @if($c->unread_count)<span class="badge badge-yellow">{{ $c->unread_count }}</span>@endif
+            </a>
+          @endforeach
+        </nav>
+        @if($conversations->hasPages()){{ $conversations->links() }}@endif
+      </div>
 
       <section class="thread" aria-label="Conversation">
         @if(! $current)
@@ -66,6 +69,7 @@
               <div class="empty" style="margin:auto;border:0"><h3>No messages yet</h3><p>Say hello and agree on your first session.</p></div>
             @endforelse
           </div>
+          @if($thread->hasPages()){{ $thread->links() }}@endif
           @if(in_array($current->status, ['rejected', 'cancelled']))
             <p class="mu small center" style="padding:14px">This exchange is closed for new messages.</p>
           @else

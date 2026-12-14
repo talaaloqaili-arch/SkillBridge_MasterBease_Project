@@ -14,11 +14,14 @@ class ReviewController extends Controller
     {
         $me = $request->user();
 
-        $received = $me->reviewsReceived()->with(['reviewer', 'exchange.listing'])->latest()->get();
-        $written = $me->reviewsWritten()->with(['reviewee', 'exchange.listing'])->latest()->get();
+        $received = $me->reviewsReceived()->with(['reviewer', 'exchange.listing'])
+            ->latest()->paginate(10, ['*'], 'received_page')->withQueryString();
+        $written = $me->reviewsWritten()->with(['reviewee', 'exchange.listing'])
+            ->latest()->paginate(10, ['*'], 'written_page')->withQueryString();
         $toReview = $me->exchanges()->where('status', Exchange::COMPLETED)
-                ->whereDoesntHave('reviews', fn ($q) => $q->where('reviewer_id', $me->id))
-                ->with(['listing', 'requester', 'recipient'])->get();
+            ->whereDoesntHave('reviews', fn ($q) => $q->where('reviewer_id', $me->id))
+            ->with(['listing', 'requester', 'recipient'])
+            ->latest('updated_at')->paginate(10, ['*'], 'to_review_page')->withQueryString();
 
         return view('dashboard.reviews', [
             'received' => $received,

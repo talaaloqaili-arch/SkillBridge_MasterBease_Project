@@ -23,8 +23,10 @@ class ExchangeController extends Controller
         $user = $request->user();
 
         return view('dashboard.exchanges.requests', [
-            'incoming' => $user->receivedExchanges()->where('status', Exchange::PENDING)->with(self::WITH)->latest()->get(),
-            'outgoing' => $user->sentExchanges()->where('status', Exchange::PENDING)->with(self::WITH)->latest()->get(),
+            'incoming' => $user->receivedExchanges()->where('status', Exchange::PENDING)->with(self::WITH)
+                ->latest()->paginate(10, ['*'], 'incoming_page')->withQueryString(),
+            'outgoing' => $user->sentExchanges()->where('status', Exchange::PENDING)->with(self::WITH)
+                ->latest()->paginate(10, ['*'], 'outgoing_page')->withQueryString(),
         ]);
     }
 
@@ -38,9 +40,9 @@ class ExchangeController extends Controller
                 ->withCount(['sessions as upcoming_count' => fn ($q) => $q
                     ->whereIn('status', [ExchangeSession::PENDING, ExchangeSession::ACCEPTED])
                     ->where('scheduled_at', '>=', now())])
-                ->latest('started_at')->get(),
+                ->latest('started_at')->paginate(10, ['*'], 'active_page')->withQueryString(),
             'history' => $user->exchanges()->whereIn('status', [Exchange::COMPLETED, Exchange::REJECTED, Exchange::CANCELLED])
-                ->with(self::WITH)->latest('updated_at')->take(20)->get(),
+                ->with(self::WITH)->latest('updated_at')->paginate(20, ['*'], 'history_page')->withQueryString(),
         ]);
     }
 

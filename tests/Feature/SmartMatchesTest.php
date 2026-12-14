@@ -149,6 +149,64 @@ class SmartMatchesTest extends TestCase
         );
     }
 
+    public function test_recommended_listings_prioritize_reciprocal_matches_before_applying_the_limit(): void
+    {
+        [$learner, $php, $figma] = $this->createCurrentProfile();
+
+        $oneWay = User::factory()->create(['name' => 'One-way provider']);
+        $this->listing($oneWay, $figma, 'offer', 'beginner', 'Teach Figma');
+
+        $mutual = User::factory()->create(['name' => 'Mutual provider']);
+        $this->listing($mutual, $figma, 'offer', 'advanced', 'Teach Figma');
+        $this->listing($mutual, $php, 'request', 'learning', 'Learn PHP');
+
+        $listings = app(MatchService::class)->recommendedListings($learner, 1);
+
+        $this->assertCount(1, $listings);
+        $this->assertSame($mutual->getKey(), $listings->first()->user_id);
+        $this->assertSame(2, $listings->first()->match_score);
+    }
+
+    public function test_students_filter_uses_a_complementary_match_subquery(): void
+    {
+        [$learner, $php, $figma] = $this->createCurrentProfile();
+        $mutual = User::factory()->create(['name' => 'Reciprocal student']);
+        $this->listing($mutual, $figma, 'offer', 'advanced', 'Teach Figma');
+        $this->listing($mutual, $php, 'request', 'learning', 'Learn PHP');
+
+        $oneWay = User::factory()->create(['name' => 'One-way student']);
+        $this->listing($oneWay, $figma, 'offer', 'beginner', 'Teach Figma');
+
+        $this->actingAs($learner)
+            ->get(route('students.index', ['matches' => 1]))
+            ->assertOk()
+            ->assertSee('Reciprocal student')
+            ->assertDontSee('One-way student');
+    }
+
+    public function test_matching_processes_candidates_in_batches_and_keeps_the_best_match_from_later_batches(): void
+    {
+        Http::fake(['ollama.test/*' => Http::response(['message' => ['content' => '{}']])]);
+        config(['services.ollama.url' => 'http://ollama.test']);
+
+        [$learner, $php, $figma] = $this->createCurrentProfile();
+
+        for ($number = 1; $number <= 101; $number++) {
+            $candidate = User::factory()->create(['name' => sprintf('Candidate %03d', $number)]);
+            $this->listing($candidate, $figma, 'offer', 'beginner', 'Teach Figma');
+        }
+
+        $best = User::factory()->create(['name' => 'Best match after first batch']);
+        $this->listing($best, $figma, 'offer', 'advanced', 'Teach Figma');
+        $this->listing($best, $php, 'request', 'learning', 'Learn PHP');
+
+        $matches = app(MatchService::class)->recommendedStudents($learner);
+
+        $this->assertCount(12, $matches);
+        $this->assertSame($best->getKey(), $matches->first()['user']->getKey());
+        $this->assertSame(100, $matches->first()['score']);
+    }
+
     public function test_match_explanations_are_generated_from_only_the_matching_skill_evidence(): void
     {
         config([

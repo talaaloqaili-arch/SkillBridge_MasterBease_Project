@@ -32,7 +32,7 @@ class UserSkillController extends Controller
         $type = $wanted ? UserSkillListing::TYPE_REQUEST : UserSkillListing::TYPE_OFFER;
         $items = $user->listings()
             ->where('listing_type', $type)
-            ->with('skill.category')->latest()->get();
+            ->with('skill.category')->latest()->paginate(10)->withQueryString();
 
         $taken = $user->listings()->where('listing_type', $type)->pluck('skill_id');
 

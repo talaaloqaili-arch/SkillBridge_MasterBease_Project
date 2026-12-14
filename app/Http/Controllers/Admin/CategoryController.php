@@ -14,7 +14,7 @@ class CategoryController extends Controller
         $editing = $request->filled('edit') ? Category::find($request->integer('edit')) : null;
 
         return view('admin.categories', [
-            'categories' => Category::withCount('skills')->orderBy('name')->get(),
+            'categories' => Category::withCount('skills')->orderBy('name')->paginate(50),
             'editing' => $editing,
         ]);
     }

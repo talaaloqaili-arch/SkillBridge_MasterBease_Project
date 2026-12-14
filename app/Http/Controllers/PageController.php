@@ -6,7 +6,6 @@ use App\Models\Category;
 use App\Models\Exchange;
 use App\Models\SkillListing;
 use App\Models\User;
-use Inertia\Inertia;
 
 class PageController extends Controller
 {
@@ -28,7 +27,7 @@ class PageController extends Controller
 
     public function about()
     {
-        return Inertia::render('About');
+        return view('pages.about');
     }
 
     public function privacy()
@@ -38,7 +37,7 @@ class PageController extends Controller
 
     public function how()
     {
-        return Inertia::render('HowItWorks');
+        return view('pages.how');
     }
 
     public function assistant()

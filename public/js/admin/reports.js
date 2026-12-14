@@ -234,7 +234,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const count = document.getElementById('reportsCount');
     const pagination = document.getElementById('reportsPagination');
     const message = document.getElementById('reportsMessage');
-    let currentPage = 1;
+    let currentPage = Number(manager.dataset.currentPage) || 1;
 
     function element(tag, text, className = '') {
         const node = document.createElement(tag);
@@ -344,6 +344,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     statusFilter.addEventListener('change', () => load(1));
+    pagination.addEventListener('click', (event) => {
+        const link = event.target.closest('a[href]');
+        if (!link) return;
+        const page = Number(new URL(link.href, window.location.href).searchParams.get('page'));
+        if (!Number.isInteger(page) || page < 1) return;
+        event.preventDefault();
+        load(page);
+    });
+
     list.addEventListener('submit', async (event) => {
         const form = event.target;
         if (!(form instanceof HTMLFormElement) || !form.dataset.reportId) return;
@@ -362,5 +371,4 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    load(currentPage);
 });

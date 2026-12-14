@@ -36,10 +36,10 @@ class ExploreController extends Controller
             'type' => ['nullable', 'in:offer,request'],
         ]);
         $category = isset($filters['category'])
-            ? Category::all()->first(fn (Category $item) => $item->slug === $filters['category'])
+            ? Category::query()->get(['id', 'name'])->first(fn (Category $item) => $item->slug === $filters['category'])
             : null;
         $skill = isset($filters['skill'])
-            ? Skill::all()->first(fn (Skill $item) => $item->slug === $filters['skill'])
+            ? Skill::query()->get(['id', 'name'])->first(fn (Skill $item) => $item->slug === $filters['skill'])
             : null;
 
         $listings = SkillListing::query()
@@ -64,7 +64,7 @@ class ExploreController extends Controller
         return view('explore.listings', [
             'listings' => $listings,
             'filters' => $filters,
-            'categories' => Category::orderBy('name')->get(['name', 'slug']),
+            'categories' => Category::orderBy('name')->get(['name']),
             'currentSkill' => $skill,
         ]);
     }

@@ -19,7 +19,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const saveButton = document.getElementById('saveCategoryButton');
     const cancelButton = document.getElementById('cancelCategoryEdit');
     const categoriesById = new Map();//متغيرات تخزين الحالة /mapهي طريقة لتخزين البيانات على شكل Key وValue.
-    let currentPage = 1;
+    JSON.parse(manager.dataset.initialCategories).forEach((category) => {
+        categoriesById.set(String(category.id), category);
+    });
+    let currentPage = Number(manager.dataset.currentPage);
     let searchTimer;
 //هذه الدالة تنشئ خلية داخل جدول HTML.
     function addCell(row, value, className = '') {
@@ -98,7 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
             button.className = 'b sm';
             button.textContent = label;
             button.disabled = disabled;
-            button.addEventListener('click', () => loadCategories(page));
+            button.dataset.page = String(page);
             pagination.appendChild(button);
         });
     }
@@ -163,6 +166,10 @@ document.addEventListener('DOMContentLoaded', () => {
         window.clearTimeout(searchTimer);
         searchTimer = window.setTimeout(() => loadCategories(1), 250);
     });
+    pagination.addEventListener('click', (event) => {
+        const button = event.target.closest('button[data-page]');
+        if (button && !button.disabled) loadCategories(Number(button.dataset.page));
+    });
 //البحث عن التصنيفات
 /**عندما يضغط المستخدم زر البحث:
 - submit: يستمع لإرسال الفورم.
@@ -214,5 +221,4 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     cancelButton.addEventListener('click', clearEditing);
-    loadCategories(currentPage);
 });

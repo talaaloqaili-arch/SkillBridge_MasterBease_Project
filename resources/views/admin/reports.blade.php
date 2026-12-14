@@ -139,8 +139,10 @@
         <p class="mu">Review and manage content reported by the community.</p>
       </div>
     </div>
-  @php($current = $filters['status'] ?? 'pending')
-  <div id="reportManager" data-api-url="{{ url('/api/reports') }}">
+  @php
+    $current = $filters['status'] ?? 'pending';
+  @endphp
+  <div id="reportManager" data-api-url="{{ url('/api/reports') }}" data-current-page="{{ $reports->currentPage() }}">
     <div id="reportsMessage" class="flash" role="status" aria-live="polite" hidden></div>
     <div class="toolbar">
       <label class="sr-only" for="reportStatusFilter">Filter reports by status</label>
@@ -153,15 +155,35 @@
     </div>
     <div id="reportsList">
       @forelse($reports as $report)
-        @php($target = $report->reportable)
-        <div class="panel mb">
+        @php
+          $target = $report->reportable;
+          $targetDescription = match (true) {
+            $target instanceof \App\Models\User => $target->name.' ('.$target->email.') — '.($target->is_active ? 'active' : 'suspended'),
+            $target instanceof \App\Models\UserSkillListing => $target->title.' by '.($target->user?->name ?? 'Unknown user'),
+            $target instanceof \App\Models\Message => 'Message by '.($target->sender?->name ?? 'Unknown user').': '.\Illuminate\Support\Str::limit($target->message, 300),
+            $target instanceof \App\Models\Review => 'Review by '.($target->reviewer?->name ?? 'Unknown user').' ('.$target->rating.'/5): '.\Illuminate\Support\Str::limit($target->comment ?? '', 300),
+            default => null,
+          };
+        @endphp
+        <article class="panel mb">
           <div class="panel-head"><h3><i class="fa-solid fa-flag"></i> {{ ucfirst($report->reason) }} — {{ ucfirst($report->reportable_type) }} #{{ $report->reportable_id }}</h3><x-badge :status="$report->status" /></div>
-          <p class="small mu mb">Reported by <b>{{ $report->reporter->name }}</b> · {{ $report->created_at->diffForHumans() }}</p>
+          <p class="small mu mb">Reported by <b>{{ $report->reporter?->name ?? 'Unknown user' }}</b> · {{ $report->created_at->format('M j, Y H:i') }}</p>
           @if($report->description)<p class="small break mb">{{ $report->description }}</p>@endif
-          @if(! $target)
-            <div class="wants mb">The reported content has already been deleted.</div>
-          @endif
-        </div>
+          <div class="wants mb break">{{ $targetDescription ?? 'The reported content has already been deleted.' }}</div>
+          <form method="POST" action="{{ route('admin.reports.update', $report) }}" class="cluster" data-report-id="{{ $report->id }}">
+            @csrf @method('PUT')
+            <label class="sr-only" for="report-status-{{ $report->id }}">Status</label>
+            <select id="report-status-{{ $report->id }}" name="status" class="inp">
+              @foreach(\App\Models\Report::STATUSES as $status)
+                <option value="{{ $status }}" @selected($report->status === $status)>{{ ucfirst($status) }}</option>
+              @endforeach
+            </select>
+            @if($target)
+              <label class="check small"><input type="checkbox" name="suspend" value="1"> Suspend the content owner</label>
+            @endif
+            <button class="b by sm" type="submit">Save</button>
+          </form>
+        </article>
       @empty
         <x-empty icon="fa-shield-halved" title="No {{ $current }} reports">Nothing needs your attention here.</x-empty>
       @endforelse

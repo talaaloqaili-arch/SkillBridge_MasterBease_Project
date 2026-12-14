@@ -43,6 +43,10 @@
 }
 
 /* ---------- Generic helpers ---------- */
+:where(a, button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"]) {
+  touch-action: manipulation;
+}
+
 .b {
   display: inline-flex;
   align-items: center;
@@ -50,6 +54,12 @@
   gap: 6px;
   line-height: 1.2;
   transition: background .15s, border-color .15s, color .15s, transform .15s, box-shadow .15s, opacity .15s;
+}
+
+.b:active,
+#mm:active {
+  transform: translateY(1px) scale(.98);
+  transition-duration: 0s;
 }
 
 .b.by {
@@ -125,11 +135,6 @@ a:focus-visible,
 .b.is-loading {
   pointer-events: none;
   opacity: .75;
-}
-
-@keyframes sb-enter {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 /* From Uiverse.io by doniaskima - https://uiverse.io/doniaskima/rare-falcon-68
@@ -374,7 +379,6 @@ nav a.on::after {
   border-radius: 999px;
   background: linear-gradient(90deg, var(--navy) 0 58%, var(--y) 58%);
   transform: translateX(-50%);
-  animation: sb-enter .35s ease both;
 }
 
 .nb {
@@ -434,13 +438,6 @@ nav a.on::after {
 
 .tag {
   color: var(--navy);
-}
-
-.wrap,
-.auth-card,
-.shell,
-.content {
-  animation: sb-enter .48s cubic-bezier(.22, 1, .36, 1) both;
 }
 
 .card,
@@ -659,6 +656,13 @@ select.inp { cursor: pointer; }
 .side a i { width: 18px; text-align: center; }
 .side a:hover { background: var(--bg); color: var(--tx); }
 .side a.on { background: var(--bg); color: var(--tx); box-shadow: inset 3px 0 0 var(--y); }
+.side a:active {
+  background: var(--bg);
+  color: var(--tx);
+  box-shadow: inset 3px 0 0 var(--y);
+  transform: scale(.98);
+  transition: none;
+}
 .side .count { margin-left: auto; background: var(--y); color: #0f172a; font-size: 11px; font-weight: 800; border-radius: 999px; padding: 1px 8px; }
 
 .content { padding: 32px clamp(16px, 4vw, 44px) 60px; min-width: 0; }
@@ -686,6 +690,19 @@ a.stat:hover { border-color: var(--tx); }
 .cols-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
 .cols-wide { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 22px; align-items: start; }
 .cols > *, .cols-3 > *, .cols-wide > * { min-width: 0; }
+.admin-settings-layout { margin-top: 4px; }
+.admin-settings-registration { justify-content: flex-end; }
+.settings-overview__identity { display: grid; gap: 5px; padding: 16px; border: 1px solid var(--bd); border-radius: 14px; background: var(--alt); }
+.settings-overview__identity strong { color: var(--tx); font-size: 19px; overflow-wrap: anywhere; }
+.settings-overview__identity > span:last-child { color: var(--mu); font-size: 13px; line-height: 1.55; }
+.settings-overview__rows { display: grid; }
+.settings-overview__row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--bd); }
+.settings-overview__row:last-child { border-bottom: 0; }
+.settings-overview__row > span:first-child { color: var(--mu); font-size: 13px; }
+.settings-overview__row > strong { color: var(--tx); font-size: 14px; text-align: right; }
+.settings-overview__note { display: flex; align-items: flex-start; gap: 10px; padding: 13px; border-radius: 12px; background: var(--alt); color: var(--mu); font-size: 13px; line-height: 1.55; }
+.settings-overview__note i { margin-top: 3px; color: var(--navy); }
+.settings-overview__note p { margin: 0; }
 
 .list { display: flex; flex-direction: column; }
 .list-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--bd); }
@@ -845,7 +862,9 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 
 /* ---------- Messages ---------- */
 .inbox { display: grid; grid-template-columns: 300px minmax(0, 1fr); border: 1px solid var(--bd); border-radius: var(--radius); overflow: hidden; min-height: 560px; background: var(--bg); }
-.inbox-list { border-right: 1px solid var(--bd); overflow-y: auto; max-height: 680px; }
+.inbox-sidebar { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--bd); }
+.inbox-list { flex: 1; overflow-y: auto; max-height: 680px; }
+.inbox-sidebar .pager { margin: 12px 8px; }
 .inbox-list a { display: flex; gap: 10px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--bd); }
 .inbox-list a:hover, .inbox-list a.on { background: var(--alt); }
 .inbox-list a.on { box-shadow: inset 3px 0 0 var(--y); }
@@ -917,6 +936,7 @@ header .nb form { display: inline; }
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
   .cols-3 { grid-template-columns: 1fr 1fr; }
+  .admin-settings-layout { grid-template-columns: 1fr; }
   .week { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
@@ -940,7 +960,7 @@ header .nb form { display: inline; }
   .cols, .cols-wide, .cols-3 { grid-template-columns: 1fr; }
   .inbox { grid-template-columns: 1fr; }
   .inbox-list { max-height: 260px; border-right: 0; border-bottom: 1px solid var(--bd); }
-  .inbox.has-thread .inbox-list { display: none; }
+  .inbox.has-thread .inbox-sidebar { display: none; }
   .week { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -962,13 +982,6 @@ header .nb form { display: inline; }
   .sb-submit-loader::before,
   .sb-submit-loader::after { animation-duration: 2s; }
   .card, .skill-tile, .side { transition: none; }
-  .wrap,
-  .auth-card,
-  .shell,
-  .content,
-  nav a.on::after {
-    animation: none;
-  }
   .card,
   .panel,
   .stat,

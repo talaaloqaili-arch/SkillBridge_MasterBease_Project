@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Exchange;
 use App\Models\ExchangeSession;
 use App\Models\Notification;
+use App\Models\Payment;
 use App\Models\Skill;
 use App\Models\SkillListing;
 use App\Models\User;
@@ -118,6 +119,20 @@ class ExchangeWorkflowTest extends TestCase
         $this->assertSame(1, $exchange->reviews()->count());
     }
 
+    public function test_new_exchange_payment_uses_the_configured_jod_amount_and_currency(): void
+    {
+        config([
+            'services.stripe.currency' => 'jod',
+            'services.stripe.exchange_fee' => '10.000',
+        ]);
+
+        $exchange = $this->requestExchange();
+        $payment = Payment::query()->where('exchange_id', $exchange->id)->firstOrFail();
+
+        $this->assertSame('10.000', (string) $payment->amount);
+        $this->assertSame('JOD', $payment->currency);
+    }
+
     public function test_user_cannot_request_own_listing(): void
     {
         $this->actingAs($this->owner)->post(route('exchanges.store', $this->listing), ['message' => 'Requesting myself, which is wrong.'])
@@ -175,6 +190,34 @@ class ExchangeWorkflowTest extends TestCase
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin)->get(route('exchanges.show', $exchange))->assertRedirect(route('admin.exchanges.show', $exchange));
         $this->actingAs($admin)->get(route('admin.exchanges.show', $exchange))->assertOk()->assertDontSee('Private text');
+    }
+
+    public function test_message_threads_load_only_one_page_of_messages_at_a_time(): void
+    {
+        $exchange = Exchange::factory()->active()->create([
+            'listing_id' => $this->listing->id,
+            'requester_id' => $this->requester->id,
+        ]);
+
+        for ($number = 1; $number <= 55; $number++) {
+            $exchange->messages()->create([
+                'sender_id' => $number % 2 ? $this->requester->id : $this->owner->id,
+                'message' => 'Thread message '.$number,
+            ]);
+        }
+
+        $firstPage = $this->actingAs($this->owner)
+            ->get(route('messages.index', ['exchange' => $exchange->id]))
+            ->assertOk()
+            ->assertSee('Thread message 6')
+            ->assertSee('Thread message 55');
+        $this->assertSame(50, substr_count($firstPage->getContent(), '<div class="txt">Thread message '));
+
+        $secondPage = $this->get(route('messages.index', ['exchange' => $exchange->id, 'message_page' => 2]))
+            ->assertOk()
+            ->assertSee('Thread message 1')
+            ->assertSee('Thread message 5');
+        $this->assertSame(5, substr_count($secondPage->getContent(), '<div class="txt">Thread message '));
     }
 
     public function test_sessions_require_an_active_exchange_and_valid_data(): void

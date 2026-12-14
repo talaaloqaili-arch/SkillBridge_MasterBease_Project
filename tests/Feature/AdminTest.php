@@ -58,6 +58,22 @@ class AdminTest extends TestCase
         $this->assertModelExists($category);
     }
 
+    public function test_categories_page_renders_paginated_data_without_a_second_initial_load(): void
+    {
+        foreach (range(1, 51) as $number) {
+            Category::factory()->create(['name' => sprintf('Category %03d', $number)]);
+        }
+
+        $this->actingAs($this->admin)->get('/admin/categories')
+            ->assertOk()
+            ->assertSee('51 categories')
+            ->assertSee('data-current-page="1"', false)
+            ->assertSee('data-page="2"', false)
+            ->assertSee('Page 1 of 2')
+            ->assertSee('Category 001')
+            ->assertDontSee('Category 051');
+    }
+
     public function test_skill_crud_and_restricted_delete(): void
     {
         $category = Category::factory()->create();
@@ -71,6 +87,35 @@ class AdminTest extends TestCase
         $unused = Skill::factory()->create();
         $this->actingAs($this->admin)->delete('/admin/skills/'.$unused->id)->assertSessionHas('success');
         $this->assertModelMissing($unused);
+    }
+
+    public function test_admin_catalog_pages_render_filtered_rows_and_client_bootstrap_data(): void
+    {
+        $category = Category::factory()->create(['name' => 'Jazz Arts']);
+        $skill = Skill::factory()->for($category)->create(['name' => 'Saxophone']);
+        $listing = SkillListing::factory()->create(['title' => 'Bossa Lessons', 'skill_id' => $skill->id]);
+        $exchange = Exchange::factory()->create(['listing_id' => $listing->id]);
+
+        $this->actingAs($this->admin)->get('/admin/skills?q=Jazz')
+            ->assertOk()
+            ->assertSee('Saxophone')
+            ->assertSee('data-current-page="1"', false)
+            ->assertSee('data-initial-skills=', false);
+
+        $this->get('/admin/listings?q=Saxophone')
+            ->assertOk()
+            ->assertSee('Bossa Lessons')
+            ->assertSee('data-initial-listings=', false);
+
+        $this->get('/admin/exchanges?q=Bossa')
+            ->assertOk()
+            ->assertSee('Bossa Lessons')
+            ->assertSee('data-current-page="1"', false);
+
+        $this->get(route('admin.exchanges.show', $exchange))
+            ->assertOk()
+            ->assertSee('id="exchangeEditor"', false)
+            ->assertSee('name="status"', false);
     }
 
     public function test_manage_users_listings_exchanges_and_reports(): void
@@ -104,6 +149,16 @@ class AdminTest extends TestCase
 
         $this->actingAs($this->admin)->delete('/admin/users/'.$student->id)->assertRedirect();
         $this->assertModelMissing($student);
+    }
+
+    public function test_users_page_renders_server_loaded_results_and_current_page(): void
+    {
+        User::factory()->create(['name' => 'Server Rendered User']);
+
+        $this->actingAs($this->admin)->get('/admin/users')
+            ->assertOk()
+            ->assertSee('data-current-page="1"', false)
+            ->assertSee('Server Rendered User');
     }
 
     public function test_admin_user_api_supports_search_filter_and_pagination(): void
@@ -181,5 +236,13 @@ class AdminTest extends TestCase
         $this->assertFalse($settings->get('allow_registration'));
         $this->assertSame(5, $settings->get('max_active_listings'));
         $this->get('/')->assertSee('Welcome week!')->assertSee('SkillBridge Campus');
+        $this->get('/admin/settings')
+            ->assertOk()
+            ->assertSee('Public site snapshot')
+            ->assertSee('SkillBridge Campus')
+            ->assertSee('Learn together')
+            ->assertSee('Paused')
+            ->assertSee('Visible')
+            ->assertSee('5');
     }
 }

@@ -17,7 +17,12 @@ class ListingController extends Controller
         ]);
 
         $listings = SkillListing::with(['user', 'skill'])->withCount('exchanges')
-                ->when($filters['q'] ?? null, fn ($q, $t) => $q->where('title', 'like', "%{$t}%"))
+                ->when($filters['q'] ?? null, fn ($q, $t) => $q->where(
+                    fn ($q) => $q->where('title', 'like', "%{$t}%")
+                        ->orWhere('description', 'like', "%{$t}%")
+                        ->orWhereHas('user', fn ($user) => $user->where('name', 'like', "%{$t}%"))
+                        ->orWhereHas('skill', fn ($skill) => $skill->where('name', 'like', "%{$t}%"))
+                ))
                 ->when($filters['type'] ?? null, fn ($q, $t) => $q->where('listing_type', $t))
                 ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
                 ->latest()->paginate(15)->withQueryString();

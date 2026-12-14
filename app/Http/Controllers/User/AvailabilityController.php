@@ -9,13 +9,15 @@ class AvailabilityController extends Controller
 {
     public function index(Request $request)
     {
-        $slots = $request->user()->listings()
+        $availability = $request->user()->listings()
             ->with('skill')
             ->orderBy('day_of_week')
             ->orderBy('start_time')
-            ->get()
+            ->paginate(30)
+            ->withQueryString();
+        $slots = $availability->getCollection()
             ->groupBy('day_of_week');
 
-        return view('dashboard.availability', compact('slots'));
+        return view('dashboard.availability', compact('availability', 'slots'));
     }
 }

@@ -11,11 +11,19 @@ class ExchangeController extends Controller
 {
     public function index(Request $request)
     {
-        $filters = $request->validate(['status' => ['nullable', Rule::in(Exchange::STATUSES)]]);
+        $filters = $request->validate([
+            'status' => ['nullable', Rule::in(Exchange::STATUSES)],
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
 
         $exchanges = Exchange::with(['listing', 'requester', 'recipient'])
                 ->withCount(['sessions', 'messages'])
                 ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
+                ->when($filters['q'] ?? null, fn ($q, $term) => $q->where(
+                    fn ($q) => $q->whereHas('listing', fn ($listing) => $listing->where('title', 'like', "%{$term}%"))
+                        ->orWhereHas('requester', fn ($user) => $user->where('name', 'like', "%{$term}%"))
+                        ->orWhereHas('recipient', fn ($user) => $user->where('name', 'like', "%{$term}%"))
+                ))
                 ->latest()->paginate(15)->withQueryString();
 
         return view('admin.exchanges.index', compact('exchanges', 'filters'));

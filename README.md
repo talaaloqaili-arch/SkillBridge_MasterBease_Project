@@ -1,63 +1,81 @@
 # SkillBridge
 
-SkillBridge is a student skill-exchange platform: *I teach what I know, and I learn what I need.* Students can share skills, find learning partners, arrange sessions, and grow together.
+> *I teach what I know, and I learn what I need.*
 
-## Technology
+SkillBridge is a skill-exchange learning platform for university students. A student who knows PHP and wants to learn UI/UX can find a student who knows UI/UX and wants to learn PHP, and the two can run a structured exchange together.
 
-- Laravel 12, PHP 8.2+
-- MySQL or MariaDB
-- Blade views and Inertia.js with React for selected pages
-- Vite for frontend and server-side rendering builds
+Built with **Laravel 12**, MySQL, Blade templates and vanilla JavaScript.
 
-## Requirements
+---
 
-- PHP 8.2+ with the `pdo_mysql`, `pdo_sqlite` (tests), `mbstring`, `openssl`, and `fileinfo` extensions
-- Composer
-- Node.js and npm
-- MySQL or MariaDB (XAMPP works)
+## Screenshots
 
-## Local setup (Windows / XAMPP)
+### 1. Landing Page
+Public home page with live platform stats, popular listings, and quick access to browsing and sign-up.
 
-Run these commands from the project directory. Start MySQL in the XAMPP Control Panel first.
+![Landing Page](screenshots/01-landing-page.png)
 
-```powershell
+### 2. Admin Dashboard
+Live platform statistics, exchanges by status, most listed skills, and moderation tools for users, categories, skills, listings, exchanges, reports, credit requests and settings.
+
+![Admin Dashboard](screenshots/02-admin-dashboard.png)
+
+### 3. Student Dashboard
+Personal overview with skills taught/learned, active listings, pending requests, credit balance, and AI Smart Matches with compatibility scores.
+
+![Student Dashboard](screenshots/03-student-dashboard.png)
+
+### 4. AI Learning Roadmap
+Personalised week-by-week learning plans generated for a chosen skill, with steps, resources, and a shortcut to find a partner.
+
+![AI Learning Roadmap](screenshots/04-ai-roadmap.png)
+
+---
+
+## Features
+
+**Students**
+- Register, sign in, and build a profile with photo and bio
+- List skills they know (with proficiency) and skills they want to learn
+- Publish weekly availability and **offer** / **request** listings
+- Discover listings and complementary students (two-way matches)
+- Send, accept or decline exchange requests
+- Schedule sessions with meeting links and notes
+- Private messaging inside each exchange
+- Complete exchanges and review each other (1–5 stars)
+- Notifications and AI learning roadmaps
+
+**Administrators**
+- View platform statistics
+- Moderate users, categories, skills, listings, exchanges, sessions and reports
+- Manage credit requests and platform settings
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Backend | PHP 8.2+, Laravel 12 |
+| Database | MySQL / MariaDB (SQLite in-memory for tests) |
+| Views | Blade templates + anonymous components |
+| Styling | Custom CSS design system, Plus Jakarta Sans, Font Awesome 6 |
+| JavaScript | Vanilla JS (no build step) |
+| Auth | Laravel session guard |
+| AI | Pluggable `RoadmapGenerator`: built-in template or local Ollama |
+| Tests | PHPUnit 11 feature tests |
+
+## Getting Started
+
+```bash
+git clone <your-repo-url>
+cd SkillBridge_masterb
 composer install
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-```
-
-Edit `.env` and set your database credentials. For the commands below, the database is named `skillbridge` and the default XAMPP MySQL user is `root` with an empty password.
-
-```powershell
-C:\xampp\mysql\bin\mysql.exe -u root -e "CREATE DATABASE IF NOT EXISTS skillbridge CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+cp .env.example .env
 php artisan key:generate
-npm ci
+# configure your database in .env, then:
 php artisan migrate --seed
-php artisan storage:link
-npm run build
-php artisan serve --port=8020
+php artisan serve
 ```
 
-Open <http://127.0.0.1:8020>.
+## Documentation
 
-`php artisan migrate --seed` creates the demo accounts and sample activity. Use demo accounts only in a local development environment.
-
-## Demo sign-in
-
-All seeded demo accounts use the password `Password123`.
-
-| Role | Sign-in page | Email |
-|---|---|---|
-| Student | `/login` | `maya@skillbridge.test` |
-| Administrator | `/admin/login` | `admin@skillbridge.test` |
-
-## Development and tests
-
-Run `npm run dev` in a separate terminal while developing frontend assets. For a production build, run `npm run build`.
-
-Run the test suite with:
-
-```powershell
-php artisan test
-```
-
-See [SKILLBRIDGE_DOCUMENTATION.md](SKILLBRIDGE_DOCUMENTATION.md) for the architecture, features, routes, and database details.
+Full technical documentation (schema, models, services, routes) is in [`SKILLBRIDGE_DOCUMENTATION.md`](SKILLBRIDGE_DOCUMENTATION.md).

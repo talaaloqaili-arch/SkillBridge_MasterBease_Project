@@ -14,7 +14,7 @@ class RoadmapController extends Controller
 {
     public function index(Request $request)
     {
-        $roadmaps = $request->user()->roadmaps()->with('skill')->latest()->get();
+        $roadmaps = $request->user()->roadmaps()->with('skill')->latest()->paginate(10)->withQueryString();
         $categories = Category::with(['skills' => fn ($q) => $q->orderBy('name')])->orderBy('name')->get();
         $wantedIds = $request->user()->wantedSkills()->pluck('skills.id');
 

@@ -143,6 +143,11 @@ class AdminApiModulesTest extends TestCase
             'reason' => 'spam',
             'description' => 'Repeated content',
         ]);
+        $this->actingAs($this->admin)->get('/admin/reports')
+            ->assertOk()
+            ->assertSee('data-current-page="1"', false)
+            ->assertSee('data-report-id="'.$report->id.'"', false)
+            ->assertSee('Suspend the content owner');
         $this->getJson('/api/reports?status=pending')
             ->assertOk()
             ->assertJsonPath('data.0.target.type', 'listing');

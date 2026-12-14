@@ -18,7 +18,11 @@ class SkillController extends Controller
         ]);
 
         $skills = Skill::with('category')->withCount(['listings', 'users'])
-                ->when($filters['q'] ?? null, fn ($q, $t) => $q->where('name', 'like', "%{$t}%"))
+                ->when($filters['q'] ?? null, fn ($q, $term) => $q->where(
+                    fn ($q) => $q->where('name', 'like', "%{$term}%")
+                        ->orWhere('description', 'like', "%{$term}%")
+                        ->orWhereHas('category', fn ($category) => $category->where('name', 'like', "%{$term}%"))
+                ))
                 ->when($filters['category'] ?? null, fn ($q, $c) => $q->where('category_id', $c))
                 ->orderBy('name')->paginate(20)->withQueryString();
         $editing = $request->filled('edit') ? Skill::find($request->integer('edit')) : null;

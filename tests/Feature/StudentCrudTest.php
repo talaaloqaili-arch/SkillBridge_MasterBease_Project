@@ -86,6 +86,34 @@ class StudentCrudTest extends TestCase
         $this->assertDatabaseCount('user_skill_listings', 2);
     }
 
+    public function test_my_skills_page_paginates_listing_history(): void
+    {
+        $skill = Skill::factory()->create();
+
+        for ($number = 1; $number <= 11; $number++) {
+            $this->user->listings()->create([
+                'skill_id' => $skill->getKey(),
+                'title' => 'Listing '.$number,
+                'listing_type' => 'offer',
+                'status' => 'active',
+                'proficiency_level' => 'beginner',
+                'day_of_week' => 1,
+                'start_time' => '18:00',
+                'end_time' => '20:00',
+                'timezone' => 'Asia/Amman',
+            ]);
+        }
+
+        $firstPage = $this->actingAs($this->user)->get('/my-skills')->assertOk();
+        $firstPage->assertSee('Skills I teach (11)');
+        $this->assertSame(10, substr_count($firstPage->getContent(), '<div class="list-item">'));
+
+        $this->get('/my-skills?page=2')
+            ->assertOk()
+            ->assertSee('Listing 1')
+            ->assertDontSee('Listing 2');
+    }
+
     public function test_availability_is_shown_from_skill_listings(): void
     {
         $listing = SkillListing::factory()->for($this->user)->create([
