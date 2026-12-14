@@ -10,7 +10,7 @@ Built with **Laravel 12**, MySQL, Blade templates and vanilla JavaScript.
 
 ## Screenshots
 
-### 1. Landing Page
+### 1. Admin Dashboard
 Public home page with live platform stats, popular listings, and quick access to browsing and sign-up.
 
 ![Landing Page](screenshots/01-landing-page.png)
